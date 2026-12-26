@@ -28,7 +28,7 @@ export const CardService = {
             primaryCTA: dbCard.primary_cta || 'save_contact',
             customFields: dbCard.custom_fields || [],
             socialLinks: dbCard.social_links || { custom: [] },
-            isPrivate: dbCard.is_private || false,
+            isPrivate: dbCard.is_private !== false,
 
             // Stats
             views: dbCard.views || 0,
@@ -70,14 +70,15 @@ export const CardService = {
     },
 
     async getCardBySlug(slug: string): Promise<CardData | null> {
-        const { data, error } = await supabase
-            .from('cards')
-            .select('*')
-            .eq('username_slug', slug)
-            .single();
-
-        if (error) return null;
-        return this.mapToCardData(data);
+        // Requires the staged public projection migration. Fail closed if the RPC is unavailable.
+        const { data, error } = await supabase.rpc('get_public_card', { requested_slug: slug });
+        if (error || !data || data.is_private !== false) return null;
+        return this.mapToCardData({
+            ...data,
+            user_id: '',
+            phone: data.is_phone_private === false ? data.phone : '',
+            email: data.is_email_private === false ? data.email : ''
+        });
     },
 
     /**

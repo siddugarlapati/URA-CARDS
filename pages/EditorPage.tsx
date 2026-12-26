@@ -29,7 +29,7 @@ const EditorPage: React.FC = () => {
 
    const [cardData, setCardData] = useState<Partial<CardData>>({
       name: '', usernameSlug: '', role: '', company: '', phone: '', isPhonePrivate: true,
-      email: '', isEmailPrivate: false, website: '', bio: '',
+      email: '', isEmailPrivate: true, isPrivate: true, website: '', bio: '',
       socialLinks: { custom: [], linkedin: '', github: '', twitter: '', instagram: '', tiktok: '', youtube: '', whatsapp: '' },
       primaryCTA: 'save_contact',
       customFields: [
@@ -190,6 +190,9 @@ const EditorPage: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 md:px-8 py-8 md:py-12 flex flex-col lg:flex-row gap-10 lg:gap-20">
          {/* Editor Controls */}
          <div className="flex-1 max-w-2xl">
+            <label className="flex items-center gap-2 mb-4 text-sm font-semibold">
+               <input type="checkbox" checked={cardData.isPrivate === false} onChange={event => setCardData(prev => ({ ...prev, isPrivate: !event.target.checked }))} /> Publish this card (publicly accessible)
+            </label>
             <div className="flex items-center justify-between mb-10">
                <button onClick={() => navigate('/dashboard')} className="flex items-center text-slate-400 hover:text-slate-950 transition-colors font-black uppercase tracking-widest text-xs">
                   <ChevronLeft className="w-4 h-4 mr-1" />Workspace
@@ -226,7 +229,8 @@ const EditorPage: React.FC = () => {
                               <input type="text" name="name" value={cardData.name} onChange={handleChange} className="w-full bg-slate-50 border border-slate-100 rounded-2xl px-6 py-4 text-slate-950 font-bold outline-none" />
                            </div>
                            <div className="space-y-4">
-                              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Public Email</label>
+                              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Email</label>
+                              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={cardData.isEmailPrivate === false} onChange={event => setCardData(prev => ({ ...prev, isEmailPrivate: !event.target.checked }))} /> Show email on public card</label>
                               <input type="email" name="email" value={cardData.email} onChange={handleChange} className="w-full bg-slate-50 border border-slate-100 rounded-2xl px-6 py-4 text-slate-950 font-bold outline-none" />
                            </div>
                         </div>

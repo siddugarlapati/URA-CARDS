@@ -1,38 +1,30 @@
-
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+const url = import.meta.env.VITE_SUPABASE_URL || '';
+const key = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
 
-const isValidUrl = (url: string) => {
+function validPublicConfig(url: string, key: string) {
     try {
-        new URL(url);
-        return true;
+        const target = new URL(url);
+        const local = ['localhost', '127.0.0.1', '[::1]'].includes(target.hostname);
+        if (target.protocol !== 'https:' && !(local && target.protocol === 'http:')) return false;
+        if (target.username || target.password) return false;
+        if (key.startsWith('sb_publishable_')) return true;
+        const parts = key.split('.');
+        if (parts.length !== 3) return false;
+        const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+        return payload.role === 'anon';
     } catch {
         return false;
     }
-};
-
-console.log('Supabase Config Debug:', {
-    url: supabaseUrl ? 'Found' : 'Missing',
-    key: supabaseAnonKey ? 'Found' : 'Missing',
-    isUrlValid: supabaseUrl ? isValidUrl(supabaseUrl) : false
-});
-
-if (!supabaseUrl || !isValidUrl(supabaseUrl) || !supabaseAnonKey || supabaseAnonKey === 'YOUR_SUPABASE_ANON_KEY_HERE' || supabaseAnonKey.startsWith('sb_')) {
-    console.error('Supabase configuration is missing or invalid. Please check .env.local');
-    if (supabaseAnonKey?.startsWith('sb_')) {
-        console.error('Detected a Storyblok key instead of a Supabase Anon Key. Please use the Anon Key from Supabase Project Settings > API.');
-    }
 }
 
-// Export a safe client or throw a better error? 
-// Be careful: createClient throws if URL is invalid.
-// We will create the client only if we have what looks like valid config, 
-// otherwise we export a dummy object that logs errors to prevent "crash on load"
-// but fails on usage.
+// Missing or invalid config cannot silently send requests to a placeholder host.
+const configured = validPublicConfig(url, key);
 
-export const supabase = (supabaseUrl && isValidUrl(supabaseUrl) && supabaseAnonKey)
-    ? createClient(supabaseUrl, supabaseAnonKey)
-    : createClient('https://placeholder.supabase.co', 'placeholder');
-// Using a placeholder that parses as URL prevents crash, requests will just fail (404/401)
+export const supabase = configured
+    ? createClient(url, key)
+    : createClient('https://invalid.invalid', 'unconfigured', {
+        global: { fetch: async () => { throw new Error('Configure a Supabase public URL and anon/publishable key.'); } },
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+    });
