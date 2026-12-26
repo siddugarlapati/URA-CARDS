@@ -1,105 +1,34 @@
-# LuxeCard - Premium Digital Identity Architecture
+# URA Cards / LuxeCard
 
-LuxeCard is an institutional-grade digital business card platform designed for high-trust professional networking. It features real-time analytics, dynamic "bento-grid" layouts, and seamless sharing via QR codes and deep links.
+A React/Vite digital business-card prototype with Supabase authentication, card editing, sharing, QR scanning and exploratory analytics. These are implemented prototype flows, not audited or production-certified capabilities.
 
+**Deployment status:** the repository has a Vercel homepage but its operation is unverified. Do not publish this app or use real contact details until privacy, authorization and storage policies pass staging tests.
 
+## Local build
 
-## Features
+Node 22 and npm are recommended. `npm ci` then `npm run build` builds the frontend. `npm run dev` serves it locally. Missing or invalid credentials now use a client whose fetch rejects without contacting a placeholder host. A real auth and editing flow requires a dedicated **synthetic development** Supabase project. Use that project's public anon/publishable key, never a service-role or secret key:
 
-- **Real-Time Analytics**: Track views, link clicks, and engagement instantly via Supabase.
-- **Dynamic Interface**: Glassmorphism and "Bento" grid layouts powered by Tailwind CSS and Framer Motion.
-- **Identity Management**: Create, edit, and manage multiple professional identities.
-- **Institutional Security**: Secure authentication and row-level security policies.
-- **Smart Sharing**: Generate branded QR codes and unique username slugs.
+```dotenv
+VITE_SUPABASE_URL=https://YOUR_SYNTHETIC_PROJECT.supabase.co
+VITE_SUPABASE_ANON_KEY=YOUR_PUBLIC_KEY
+```
 
-## Technology Stack
+The root `schema.sql` is a flat-card prototype schema matching the current code; `supabase_schema.sql` is an incompatible older schema, not a sequential migration. Do not apply both. `friends_schema.sql` and `schema_analytics.sql` are additional prototype scripts, not verified production migrations.
 
-- **Frontend**: React 19, Vite, TypeScript
-- **Styling**: Tailwind CSS, Lucide React (Icons)
-- **Animations**: Framer Motion
-- **Backend & Auth**: Supabase (PostgreSQL)
+## Review-only privacy patch
 
-## Getting Started
+The original schema allowed all callers to select all card rows, including rows marked private and raw contact fields; the original public UI masked only phone. The proposed migration in `migrations/001_review_public_card_projection.sql` limits direct card reads to owners and exposes a public JSON projection for explicitly public cards, omitting internal owner identifiers and private contact fields. It disables untrusted client analytics inserts, so public event tracking is deliberately paused. The public page uses this RPC and fails closed if unavailable. New cards default to private, new email defaults to private, and the editor adds explicit publish and show-email switches. This changes public read/analytics behavior and **must not be merged or run on a live database without review**.
 
-### Prerequisites
+The patch is not a complete privacy solution. Before staging or production:
+- Review historical rows for explicit publication consent; existing false privacy flags may have come from permissive defaults. No existing data should be automatically published.
+- Review arbitrary theme/image/social content in the public projection; remove or constrain any data not specifically opted in.
+- Replace unrestricted profile reads and the friend view with least-privilege projections; review self-update of role, row-level policy grants, and storage object policies. The storage schema isn't provided.
+- Replace client-side slug collision checking with a server-coordinated allocator or bounded unique-conflict retry. Owner-only RLS can hide other users' collisions.
+- Verify signup triggers and all client paths against a fresh local/synthetic Supabase instance. Add role-based integration checks with anonymous, owner and non-owner identities. Test public/private card reads, contact masking, profile permissions, friend relationships, image upload, and analytics validation before restoring tracking.
+- Use a private staging environment. Do not take a dependency on any deployed project or copy production data.
 
-- Node.js (v18+)
-- A Supabase Project
+No database was accessed and no deployment is part of this draft. A static GitHub Pages build alone cannot supply verified secure Supabase behavior.
 
-### Installation
+## Layout
 
-1.  Clone the repository:
-    ```bash
-    git clone https://github.com/your-username/luxecard.git
-    cd luxecard
-    ```
-
-2.  Install dependencies:
-    ```bash
-    npm install
-    ```
-
-3.  Configure Environment Variables:
-    Create a `.env.local` file in the root directory and add your Supabase credentials:
-    ```env
-    VITE_SUPABASE_URL=your_supabase_project_url
-    VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
-    ```
-
-4.  Start the development server:
-    ```bash
-    npm run dev
-    ```
-
-## Deployment
-
-### Deploy with Vercel (Recommended)
-
-The easiest way to deploy is using the Vercel CLI.
-
-1.  **Install Vercel CLI** (optional, you can use `npx`):
-    ```bash
-    npm i -g vercel
-    ```
-
-2.  **Deploy**:
-    Run the deploy script (or `npx vercel`):
-    ```bash
-    ./deploy.sh
-    ```
-    OR
-    ```bash
-    npx vercel
-    ```
-
-3.  **Follow the Prompts**:
-    - Set up and deploy: `Y`
-    - Which scope: `(Select your account)`
-    - Link to existing project: `N` (unless you have one)
-    - Project Name: `luxecard` (or your preference)
-    - In which directory is your code located: `./` (default)
-    - Want to modify these settings: `N` (Auto-detected Vite settings are usually correct)
-
-4.  **Environment Variables**:
-    **IMPORTANT**: Vercel will ask if you want to set up environment variables. Select `N` for the first run if you want to set them in the dashboard, OR select `Y` to input them now.
-    
-    You MUST set the actual values for:
-    - `VITE_SUPABASE_URL`
-    - `VITE_SUPABASE_ANON_KEY`
-
-    You can allow Vercel to pull these from your local `.env.local` if you choose `Y`.
-
-### Manual Dashboard Deployment
-1.  Push your code to GitHub.
-2.  Import the project in [Vercel Dashboard](https://vercel.com/new).
-3.  Add the Environment Variables in the project settings.
-4.  Deploy.
-
-## Project Structure
-
-- `/src/pages`: Main application routes (Dashboard, Editor, Public Card).
-- `/src/components`: Reusable UI components (CardPreview, Navbar).
-- `/src/services`: Supabase integrations (`auth.ts`, `cards.ts`, `analytics.ts`).
-- `/src/types`: TypeScript definitions for Cards and Users.
-
-
+`pages/` routes, `components/` UI, `services/` data access, `types.ts` domain types and root SQL prototype scripts.

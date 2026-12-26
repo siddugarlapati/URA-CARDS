@@ -158,7 +158,7 @@ const CardPreview: React.FC<Props> = ({ data, scale = 1, interactive = true, isF
           {data.email && (
             <div className="flex items-center gap-4 bg-white/40 px-6 py-4.5 rounded-[2.5rem] border border-white/60 shadow-sm backdrop-blur-md">
               <Mail className="w-4 h-4 text-slate-400" />
-              <span className="text-sm font-bold text-slate-900 flex-1 truncate">{data.email}</span>
+              <span className="text-sm font-bold text-slate-900 flex-1 truncate">{data.isEmailPrivate ? '••••••••' : data.email}</span>
             </div>
           )}
         </div>
@@ -177,7 +177,7 @@ const CardPreview: React.FC<Props> = ({ data, scale = 1, interactive = true, isF
         <div className="grid grid-cols-4 w-full gap-3.5 mb-14">
           {Object.entries(socialIconMap).map(([key, Icon]) => {
             const url = data.socialLinks?.[key as keyof SocialLinks];
-            if (!url || typeof url !== 'string' || url.length < 3) return null;
+            if (!url || typeof url !== 'string' || !/^https?:\/\//i.test(url)) return null;
             return (
               <a
                 key={key}
